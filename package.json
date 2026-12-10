@@ -1,0 +1,64 @@
+{
+  "name": "chat-git",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Application de chat en temps reel du groupe GIT",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "host": "node scripts/host.js",
+    "backup": "node scripts/backup.js",
+    "check": "node scripts/check.js",
+    "test": "node scripts/test.js",
+    "test:unit": "node scripts/test.js unit",
+    "audit:prod": "npm audit --omit=dev",
+    "app": "electron .",
+    "dist": "electron-builder --win --x64"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "UNLICENSED",
+  "build": {
+    "appId": "fr.git.chatlocal",
+    "productName": "Chat GIT Local",
+    "asar": false,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**",
+      "lan/**",
+      "src/**",
+      "public/**",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "better-sqlite3": "^12.0.0",
+    "bonjour-service": "^1.3.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "express-rate-limit": "^8.0.0",
+    "helmet": "^8.0.0",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "socket.io-client": "^4.8.1"
+  },
+  "allowScripts": {
+    "bcrypt@6.0.0": true,
+    "better-sqlite3@12.11.1": true
+  }
+}

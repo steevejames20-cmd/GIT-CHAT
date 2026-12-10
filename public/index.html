@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#F2F4F8">
+  <title>Chat GIT</title>
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/socket.io/socket.io.js" defer></script>
+  <script src="/api.js" defer></script>
+  <script src="/invites.js" defer></script>
+  <script src="/members.js" defer></script>
+  <script src="/chat.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main class="auth" id="auth-view" hidden>
+    <button type="button" class="icon-button auth-theme" data-theme-toggle aria-label="Changer de thème">
+      <svg class="icon icon-sun" aria-hidden="true"><use href="/icons.svg#i-sun"></use></svg>
+      <svg class="icon icon-moon" aria-hidden="true"><use href="/icons.svg#i-moon"></use></svg>
+    </button>
+    <div class="auth-card">
+      <h1 class="brand-title">Chat GIT</h1>
+      <p class="hint">Discussions de groupe et messages privés.</p>
+      <div class="tabs" role="tablist">
+        <button type="button" id="tab-login" class="tab active" role="tab" aria-selected="true">Connexion</button>
+        <button type="button" id="tab-register" class="tab" role="tab" aria-selected="false">Inscription</button>
+      </div>
+
+      <form id="login-form" novalidate>
+        <label for="login-pseudo">Pseudo</label>
+        <input id="login-pseudo" name="username" type="text" autocomplete="username" maxlength="20" required>
+        <label for="login-password">Mot de passe</label>
+        <input id="login-password" name="password" type="password" autocomplete="current-password" maxlength="72" required>
+        <p id="login-error" class="error" role="alert"></p>
+        <button type="submit" class="primary wide">Se connecter</button>
+      </form>
+
+      <form id="register-form" novalidate hidden>
+        <label for="register-pseudo">Pseudo</label>
+        <input id="register-pseudo" name="username" type="text" autocomplete="username" minlength="3" maxlength="20" required>
+        <p class="hint">3 à 20 caractères : lettres, chiffres, _ et -.</p>
+        <label for="register-password">Mot de passe</label>
+        <input id="register-password" name="new-password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required>
+        <p class="hint">8 caractères minimum.</p>
+        <label for="register-confirm">Confirmer le mot de passe</label>
+        <input id="register-confirm" name="confirm-password" type="password" autocomplete="new-password" maxlength="72" required>
+        <p id="register-error" class="error" role="alert"></p>
+        <button type="submit" class="primary wide">Créer mon compte</button>
+      </form>
+    </div>
+  </main>
+
+  <div class="app" id="chat-view" hidden>
+    <header class="topbar">
+      <strong class="brand">Chat GIT</strong>
+      <p id="status" class="status" role="status"></p>
+      <div class="topbar-actions">
+        <button type="button" id="invites-button" class="icon-button" aria-label="Invitations">
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-bell"></use></svg>
+          <span id="invites-badge" class="badge badge-float" hidden></span>
+        </button>
+        <button type="button" class="icon-button" data-theme-toggle aria-label="Changer de thème">
+          <svg class="icon icon-sun" aria-hidden="true"><use href="/icons.svg#i-sun"></use></svg>
+          <svg class="icon icon-moon" aria-hidden="true"><use href="/icons.svg#i-moon"></use></svg>
+        </button>
+        <button type="button" id="account-button" class="chip" aria-label="Mon compte">
+          <span id="welcome"></span>
+        </button>
+      </div>
+    </header>
+
+    <div class="layout" id="layout" data-pane="list">
+      <aside class="sidebar" id="sidebar">
+        <form id="search-form" class="search" role="search" novalidate>
+          <label class="visually-hidden" for="search-input">Rechercher un membre</label>
+          <svg class="icon search-icon" aria-hidden="true"><use href="/icons.svg#i-search"></use></svg>
+          <input id="search-input" type="search" maxlength="20" placeholder="Rechercher un membre" autocomplete="off" spellcheck="false">
+        </form>
+        <ul id="search-results" class="search-results" hidden></ul>
+        <p id="search-message" class="hint" role="status" hidden></p>
+
+        <nav class="conversations" aria-label="Conversations">
+          <h2>Groupes</h2>
+          <ul id="group-list" class="conv-list"></ul>
+          <p id="group-empty" class="hint">Aucun groupe pour le moment.</p>
+          <h2>Messages privés</h2>
+          <ul id="direct-list" class="conv-list"></ul>
+          <p id="direct-empty" class="hint">Recherchez un membre pour démarrer une conversation privée.</p>
+        </nav>
+
+        <details class="join-box">
+          <summary>Créer ou rejoindre un groupe</summary>
+          <form id="create-form" novalidate>
+            <label for="create-name">Créer un groupe</label>
+            <div class="row">
+              <input id="create-name" type="text" maxlength="30" placeholder="Nom du groupe" autocomplete="off">
+              <button type="submit" class="secondary">Créer</button>
+            </div>
+          </form>
+          <form id="join-form" novalidate>
+            <label for="join-code">Rejoindre avec un code</label>
+            <div class="row">
+              <input id="join-code" type="text" maxlength="16" placeholder="XXXXX-XXXXX" autocomplete="off" spellcheck="false">
+              <button type="submit" class="secondary">Rejoindre</button>
+            </div>
+          </form>
+        </details>
+        <p id="sidebar-error" class="error" role="alert"></p>
+      </aside>
+
+      <section class="conversation" id="conversation">
+        <div id="empty-state" class="empty">
+          <p>Choisissez une conversation, ou recherchez un membre pour lui écrire en privé.</p>
+        </div>
+
+        <div id="conversation-view" class="conversation-view" hidden>
+          <div class="conv-header">
+            <button type="button" id="back-button" class="icon-button back-button" aria-label="Retour aux conversations">
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-back"></use></svg>
+            </button>
+            <span id="conv-avatar" class="avatar" aria-hidden="true"></span>
+            <div class="conv-title">
+              <h2 id="group-title"></h2>
+              <p id="group-subtitle" class="hint"></p>
+            </div>
+            <div class="conv-actions">
+              <div id="code-box" class="code-box" hidden>
+                <code id="group-code"></code>
+                <button type="button" id="copy-code" class="icon-button" aria-label="Copier le code d'invitation">
+                  <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-copy"></use></svg>
+                </button>
+              </div>
+              <button type="button" id="members-button" class="secondary">Membres</button>
+              <button type="button" id="invite-button" class="secondary">Inviter</button>
+              <button type="button" id="leave-button" class="ghost danger">Quitter</button>
+            </div>
+          </div>
+
+          <button type="button" id="load-more" class="secondary load-more" hidden>Voir plus</button>
+          <ul id="messages" class="messages" role="log"></ul>
+          <p id="typing" class="typing" aria-live="polite"></p>
+          <p id="chat-error" class="error" role="alert"></p>
+
+          <p id="mute-notice" class="notice" hidden>Un administrateur a désactivé votre droit d'écrire dans ce groupe.</p>
+
+          <div id="reply-bar" class="reply-bar" hidden>
+            <div class="reply-text">
+              <strong id="reply-author"></strong>
+              <span id="reply-excerpt"></span>
+            </div>
+            <button type="button" id="reply-cancel" class="icon-button" aria-label="Annuler la réponse">
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-close"></use></svg>
+            </button>
+          </div>
+
+          <form id="message-form" class="composer" novalidate>
+            <div class="composer-field">
+              <ul id="mention-list" class="mention-list" role="listbox" aria-label="Membres à mentionner" hidden></ul>
+              <input id="message-input" type="text" maxlength="1000" placeholder="Écrire un message" autocomplete="off" aria-label="Message" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mention-list">
+            </div>
+            <button type="submit" class="primary icon-button send-button" aria-label="Envoyer">
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-send"></use></svg>
+            </button>
+          </form>
+        </div>
+      </section>
+    </div>
+
+    <p id="toast" class="toast" role="status" hidden></p>
+  </div>
+
+  <dialog id="invites-dialog" class="dialog" aria-labelledby="invites-title">
+    <div class="dialog-head">
+      <h2 id="invites-title">Invitations</h2>
+      <button type="button" id="invites-close" class="icon-button" aria-label="Fermer">
+        <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-close"></use></svg>
+      </button>
+    </div>
+    <h3>Reçues</h3>
+    <ul id="invites-received" class="invite-list"></ul>
+    <p id="invites-received-empty" class="hint">Aucune invitation reçue.</p>
+    <h3>Envoyées</h3>
+    <ul id="invites-sent" class="invite-list"></ul>
+    <p id="invites-sent-empty" class="hint">Aucune invitation en attente.</p>
+    <p id="invites-error" class="error" role="alert"></p>
+  </dialog>
+
+  <dialog id="members-dialog" class="dialog" aria-labelledby="members-title">
+    <div class="dialog-head">
+      <h2 id="members-title">Membres</h2>
+      <button type="button" id="members-close" class="icon-button" aria-label="Fermer">
+        <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-close"></use></svg>
+      </button>
+    </div>
+    <p id="members-subtitle" class="hint"></p>
+    <ul id="members-list" class="member-list"></ul>
+    <p id="members-error" class="error" role="alert"></p>
+  </dialog>
+
+  <dialog id="account-dialog" class="dialog" aria-labelledby="account-title">
+    <div class="dialog-head">
+      <h2 id="account-title">Mon compte</h2>
+      <button type="button" id="account-close" class="icon-button" aria-label="Fermer">
+        <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-close"></use></svg>
+      </button>
+    </div>
+    <p>Connecté en tant que <strong id="account-name"></strong>.</p>
+    <button type="button" id="logout-button" class="secondary wide">Se déconnecter</button>
+
+    <form id="delete-form" class="danger-zone" novalidate>
+      <h3>Supprimer mon compte</h3>
+      <p class="hint">Cette action est définitive : vos messages, vos conversations privées et vos invitations sont effacés.</p>
+      <label for="delete-password">Mot de passe</label>
+      <input id="delete-password" type="password" autocomplete="current-password" maxlength="72">
+      <p id="delete-error" class="error" role="alert"></p>
+      <button type="submit" class="danger-solid wide">Supprimer définitivement</button>
+    </form>
+  </dialog>
+</body>
+</html>

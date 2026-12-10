@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:">
+  <title>Chat GIT Local</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Chat GIT Local</h1>
+    <p class="subtitle">Un chat qui fonctionne sans internet, sur le même réseau Wi-Fi.</p>
+    <p id="notice" class="notice" role="alert" hidden></p>
+
+    <section class="card">
+      <h2>Héberger</h2>
+      <p class="hint">Cet ordinateur fait fonctionner le chat. Les autres appareils s'y connectent.</p>
+      <button type="button" id="host-toggle" class="primary">Démarrer l'hébergement</button>
+
+      <div id="host-details" hidden>
+        <p>Hébergement actif. Les autres ordinateurs équipés de l'application vous détectent automatiquement.</p>
+        <button type="button" id="host-open" class="secondary">Ouvrir le chat sur cet ordinateur</button>
+
+        <h3>Téléphones : adresse et QR code</h3>
+        <ul id="host-addresses" class="addresses"></ul>
+        <img id="host-qr" alt="QR code pour rejoindre le chat" width="280" height="280" hidden>
+        <p id="host-url" class="url"></p>
+        <p class="hint">Sur le téléphone, acceptez l'avertissement de certificat : la connexion est chiffrée, mais le certificat est auto-signé.</p>
+        <p class="hint">L'adresse lisible (nom.local) fonctionne sur iPhone, Mac et Windows. Sur Android, utilisez l'adresse numérique ou le QR code.</p>
+
+        <h3>Empreinte du certificat</h3>
+        <p id="host-fingerprint" class="fingerprint"></p>
+        <p class="hint">Les autres ordinateurs la voient à leur première connexion : elle doit être identique.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Rejoindre</h2>
+      <p id="hosts-empty" class="hint">Recherche des ordinateurs hôtes…</p>
+      <ul id="host-list" class="hosts"></ul>
+
+      <h3>Saisir une adresse</h3>
+      <form id="manual-form" novalidate>
+        <div class="row">
+          <input id="manual-address" type="text" placeholder="192.168.43.20" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Adresse de l'ordinateur hôte">
+          <button type="submit" class="secondary">Rejoindre</button>
+        </div>
+      </form>
+    </section>
+
+    <p class="footer">Pare-feu Windows : à la première utilisation, autorisez l'application sur les réseaux privés et publics.</p>
+  </main>
+</body>
+</html>
