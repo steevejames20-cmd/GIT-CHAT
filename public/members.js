@@ -62,6 +62,19 @@
     return button;
   }
 
+  async function startDirect(pseudo) {
+    el.error.textContent = '';
+    const result = await chat().call('POST', '/api/invitations', { kind: 'direct', pseudo: pseudo });
+    if (result.ok && result.data && result.data.group) {
+      close();
+      chat().openGroup(result.data.group);
+    } else if (result.ok && result.data && result.data.invitation) {
+      chat().notify('Invitation envoyée à ' + pseudo + '. La conversation s\'ouvrira dès son acceptation.');
+    } else if (result.status !== 401) {
+      el.error.textContent = window.GitApi.errorText(result);
+    }
+  }
+
   async function act(method, path, body, successNotice) {
     el.error.textContent = '';
     const result = await chat().call(method, '/api/groups/' + groupId + path, body);
@@ -155,7 +168,17 @@
         head.append(createTag('muet'));
       }
       item.append(head);
-      const actions = actionsFor(group, member);
+      const actions = [];
+      if (member.id !== chat().userId()) {
+        actions.push(
+          createAction('Message privé', function () {
+            return startDirect(member.pseudo);
+          })
+        );
+      }
+      actionsFor(group, member).forEach(function (action) {
+        actions.push(action);
+      });
       if (actions.length > 0) {
         const row = document.createElement('div');
         row.className = 'member-actions';

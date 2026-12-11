@@ -31,13 +31,23 @@ Verification dans PowerShell :
 ## Installation
 
     npm install
-    copy .env.example .env
 
-Generer un secret de session puis le coller dans la ligne SESSION_SECRET du fichier .env :
+Le fichier `.env` est cree automatiquement, avec un secret de session aleatoire, au premier `npm start` (ou avec `npm run setup`). Un secret deja present n'est jamais modifie. Pour en generer un a la main :
 
     node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 
 Le fichier `package-lock.json` est cree par `npm install` : le conserver et le versionner.
+
+Le champ `allowScripts` est deja present dans `package.json` pour `bcrypt` et `better-sqlite3`. Si malgre cela npm signale des scripts bloques pour ces deux paquets, ou avec une version recente de npm, voici la procedure manuelle. Avec npm 12 et les versions recentes, les scripts d'installation des dependances sont bloques par defaut et `npm install` se termine par un avertissement "install scripts blocked". `bcrypt` et `better-sqlite3` ont besoin de ces scripts pour preparer leur module natif : sans eux, le serveur ne demarre pas. Les autoriser une seule fois :
+
+    npm install-scripts ls
+    npm install-scripts approve bcrypt better-sqlite3
+    npm rebuild bcrypt better-sqlite3
+    node -e "require('bcrypt'); require('better-sqlite3'); console.log('modules natifs OK')"
+
+La commande `approve` ecrit un champ `allowScripts` dans `package.json` : il doit etre envoye sur GitHub avec le reste, sinon l'installation sur Railway echouerait de la meme facon. `electron-winstaller` ne se valide que pour creer l'installateur Windows (`npm run dist`) : `npm install-scripts approve electron-winstaller`.
+
+Si la reconstruction echoue avec une erreur mentionnant Visual Studio ou gyp, aucun module precompile n'existe pour votre version de Node : installer la version LTS de Node (22 ou 24) puis relancer `npm install`.
 
 ## Lancement
 
@@ -47,6 +57,21 @@ Puis ouvrir http://localhost:3000
 
 Verification de la syntaxe : `npm run check`
 
+## Remplacer le projet par une nouvelle version
+
+L'archive ne contient volontairement ni `node_modules`, ni `.env`, ni `data`, ni `package-lock.json`, ni `.git` : ce sont les elements propres a votre installation.
+
+Methode simple (recommandee) : decompresser l'archive dans le dossier qui CONTIENT le dossier du projet (par exemple `chat-git-hors-ligne`, pas `chat-git`) et accepter "Remplacer les fichiers". Le code est mis a jour, et `node_modules`, `.env`, la base `data\chat.db`, `package-lock.json` et `.git` restent intacts. Ensuite, `npm start` ou `lancer-hote.bat`. `npm install` n'est necessaire que si une mise a jour le precise.
+
+Si l'ancien dossier est supprime puis remplace entierement, recuperer d'abord ces elements de l'ancien dossier et les replacer dans le nouveau :
+
+    .env                  vos reglages (sinon un nouveau est cree, avec un nouveau secret : les sessions ouvertes sont alors fermees)
+    data\chat.db          la base de developpement (comptes et messages de npm start)
+    package-lock.json     les versions exactes installees
+    node_modules          a copier aussi, ou a refaire avec npm install (internet necessaire, quelques minutes)
+
+Les donnees de l'hote (`lancer-hote.bat`, `npm run host`) sont rangees hors du projet, dans `%USERPROFILE%\.chat-git-host` : remplacer le dossier du projet ne les touche pas.
+
 ## Utilisation
 
 Conversation privee :
@@ -55,6 +80,8 @@ Conversation privee :
 2. Cliquer sur l'icone de message : une invitation est envoyee
 3. L'autre membre ouvre la cloche des invitations et accepte : la conversation apparait chez les deux
 4. Si les deux membres s'invitent mutuellement, la conversation est creee immediatement
+
+Message prive a un membre de votre groupe, sans recherche : "Membres" dans l'en-tete du groupe, puis "Message prive" sur la ligne du membre. Une invitation lui est envoyee et la conversation s'ouvre des qu'il l'accepte. Cela fonctionne hors connexion comme en ligne, car la liste des membres vient du serveur du groupe.
 
 Inviter un membre dans un groupe (createur et administrateurs) : ouvrir le groupe, cliquer sur "Inviter", rechercher le pseudo puis cliquer sur l'icone d'invitation. Les autres membres peuvent rejoindre un groupe seulement si un administrateur leur donne le code.
 
@@ -133,6 +160,8 @@ Chaque fichier de test demarre son propre serveur sur un port libre avec une bas
     test/realtime.test.js       WebSocket : origine, diffusion, saisie, anti-spam, deconnexion
     test/lan.test.js            certificat, TLS, detection UDP, confiance, identite
     test/mdns.test.js           nom .local, publication mDNS, renouvellement du certificat
+    test/network.test.js        detection de la carte Wi-Fi, choix de l'adresse du QR code
+    test/setup.test.js          creation du fichier .env et du secret de session
     test/lan-server.test.js     serveur en HTTPS : cookies, wss, origine
 
 ## Mode hors connexion (reseau local, sans internet)
@@ -142,7 +171,9 @@ Principe : un ordinateur heberge le serveur, tous les appareils du meme reseau (
 Deux facons de lancer l'hote :
 
 1. Application Windows (Electron) : `npm run app`, puis "Demarrer l'hebergement". L'installateur se cree avec `npm run dist`.
-2. Sans Electron : double-cliquer sur `lancer-hote.bat`, ou `npm run host`. Le terminal affiche les adresses, l'empreinte du certificat et un QR code.
+2. Sans Electron : double-cliquer sur `lancer-hote.bat`, ou `npm run host`. Le terminal affiche les adresses (celle du Wi-Fi en premier), l'empreinte du certificat et un QR code. Le QR code encode toujours l'adresse de la carte Wi-Fi ; si aucune carte Wi-Fi n'est detectee, le terminal l'indique et utilise la premiere adresse du reseau local. Dans l'application Windows, la liste des adresses place aussi le Wi-Fi en tete et le QR code affiche d'abord celui-ci. `lancer-hote.bat` ouvre aussi le chat dans le navigateur de l'ordinateur hote ; `lancer-hote.bat 3001` utilise un autre port.
+
+Sur l'ordinateur hote lui-meme, utiliser l'adresse `https://localhost:3000/` affichee en premiere ligne. Ne pas lancer `npm start` en meme temps : les deux programmes se disputeraient le port 3000. Un seul serveur doit tourner a la fois.
 
 Comment les autres appareils se connectent :
 
@@ -162,7 +193,8 @@ Depannage :
 
     Aucun hote detecte        saisir l'adresse de l'hote a la main, ou desactiver "isolation des clients" dans le point d'acces
     Plusieurs adresses        choisir celle du Wi-Fi (souvent 192.168.x.x), pas celle d'un adaptateur virtuel
-    Port 3000 deja utilise    fermer le programme concerne puis relancer
+    Port 3000 deja utilise    souvent une ancienne instance encore ouverte (autre fenetre, npm start). L'hote le detecte et l'explique. Pour l'arreter : netstat -ano | findstr :3000 puis taskkill /PID <numero> /F
+    Fonctions recentes absentes  un ancien serveur occupe le port et repond a la place du nouveau : l'arreter puis relancer l'hote
     nom.local introuvable     utiliser l'adresse numerique ; verifier que le port UDP 5353 n'est pas bloque
     Erreur de module natif    voir la remarque ci-dessous
 

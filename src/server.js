@@ -107,6 +107,17 @@ const server = config.tls
 const io = createSocketServer(server);
 hub.setIo(io);
 
+server.on('error', (err) => {
+  if (err && err.code === 'EADDRINUSE') {
+    console.error(
+      'Le port ' + config.port + ' est deja utilise par un autre programme ou une autre instance de Chat GIT. ' +
+        'Fermez-le, ou choisissez un autre port avec la variable PORT.'
+    );
+    process.exit(1);
+  }
+  throw err;
+});
+
 server.listen(config.port, () => {
   console.log('Serveur demarre sur ' + (config.tls ? 'https' : 'http') + '://localhost:' + config.port);
 });

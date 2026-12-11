@@ -5,6 +5,8 @@
   "description": "Application de chat en temps reel du groupe GIT",
   "main": "electron/main.js",
   "scripts": {
+    "setup": "node scripts/setup.js",
+    "prestart": "node scripts/setup.js",
     "start": "node src/server.js",
     "host": "node scripts/host.js",
     "backup": "node scripts/backup.js",
@@ -17,6 +19,10 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "allowScripts": {
+    "bcrypt": true,
+    "better-sqlite3": true
   },
   "license": "UNLICENSED",
   "build": {
@@ -56,9 +62,5 @@
     "electron": "^45.6.1",
     "electron-builder": "^26.18.0",
     "socket.io-client": "^4.8.1"
-  },
-  "allowScripts": {
-    "bcrypt@6.0.0": true,
-    "better-sqlite3@12.11.1": true
   }
 }

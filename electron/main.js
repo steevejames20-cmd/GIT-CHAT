@@ -29,7 +29,7 @@ let discoveryError = '';
 function hostAddresses() {
   const entries = listLanAddresses().map((entry) => ({ name: entry.name, address: entry.address }));
   if (hosting && hosting.mdns && hosting.mdns.active) {
-    entries.unshift({ name: 'adresse lisible', address: hosting.mdns.name });
+    entries.push({ name: 'adresse lisible', address: hosting.mdns.name });
   }
   return entries;
 }
@@ -96,8 +96,8 @@ async function startHosting() {
   const dataDirectory = app.getPath('userData');
   const addresses = listLanAddresses().map((entry) => entry.address);
   const identity = loadOrCreateIdentity(path.join(dataDirectory, 'identity'), {
-    dnsNames: [os.hostname(), localNameFor(os.hostname())],
-    ipAddresses: addresses
+    dnsNames: [os.hostname(), localNameFor(os.hostname()), 'localhost'],
+    ipAddresses: ['127.0.0.1'].concat(addresses)
   });
   const databaseDirectory = path.join(dataDirectory, 'data');
   fs.mkdirSync(databaseDirectory, { recursive: true });

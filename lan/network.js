@@ -14,6 +14,15 @@ function isPrivateIPv4(address) {
   );
 }
 
+const WIFI_PATTERN = /wi-?fi|wlan|wireless|sans[ -]?fil|^wl[a-z]*\d|\*\s*\d+$/i;
+const VIRTUAL_PATTERN = /virtual|vmware|vbox|hyper-v|vethernet|wsl|docker|bluetooth|loopback|vpn|\btap\b|\btun\b/i;
+
+// Reconnait une carte Wi-Fi par son nom (Windows, Linux) ; les cartes "Connexion au reseau local* N" sont
+// les adaptateurs du point d'acces mobile de Windows. Les cartes virtuelles sont toujours exclues.
+function isWifiInterface(name) {
+  return WIFI_PATTERN.test(name) && !VIRTUAL_PATTERN.test(name);
+}
+
 function listLanAddresses(interfaces = os.networkInterfaces()) {
   const result = [];
   for (const [name, entries] of Object.entries(interfaces)) {
@@ -22,10 +31,20 @@ function listLanAddresses(interfaces = os.networkInterfaces()) {
       if (family !== 'IPv4' || entry.internal || entry.address.startsWith('169.254.')) {
         continue;
       }
-      result.push({ name, address: entry.address, netmask: entry.netmask });
+      result.push({ name, address: entry.address, netmask: entry.netmask, wifi: isWifiInterface(name) });
     }
   }
-  return result.sort((a, b) => Number(isPrivateIPv4(b.address)) - Number(isPrivateIPv4(a.address)));
+  const rank = (entry) => Number(isPrivateIPv4(entry.address)) * 2 + Number(entry.wifi);
+  return result.sort((a, b) => rank(b) - rank(a));
+}
+
+function pickQrAddress(addresses) {
+  return (
+    addresses.find((entry) => entry.wifi && isPrivateIPv4(entry.address)) ||
+    addresses.find((entry) => isPrivateIPv4(entry.address)) ||
+    addresses[0] ||
+    null
+  );
 }
 
 function broadcastAddress(address, netmask) {
@@ -34,4 +53,4 @@ function broadcastAddress(address, netmask) {
   return ip.map((octet, index) => octet | (~mask[index] & 255)).join('.');
 }
 
-module.exports = { isPrivateIPv4, listLanAddresses, broadcastAddress };
+module.exports = { isPrivateIPv4, isWifiInterface, listLanAddresses, pickQrAddress, broadcastAddress };
